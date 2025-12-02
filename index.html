@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>School Tic Tac Toe by Magic English</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .cell { transition: all 0.3s ease; }
+    .cell:hover:not([disabled]) { transform: scale(1.03); }
+    .selected { box-shadow: 0 0 0 4px #fbbf24; }
+
+    /* Конфетти */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-cyan-200 via-blue-200 to-purple-200 p-4 md:p-8 flex items-center justify-center">
+  <div class="max-w-2xl w-full">
+    <h1 class="text-4xl md:text-5xl font-bold text-center text-purple-800 mb-2">
+      Tic Tac Toe by Magic English
+    </h1>
+    <p class="text-center text-purple-700 mb-6 text-lg md:text-xl font-semibold">
+      Choose the mode and answer correctly to make your move!
+    </p>
+
+    <!-- Tabs -->
+    <div class="flex justify-center mb-6">
+      <button id="tab-grammar" class="bg-white text-purple-700 px-6 py-2 rounded-t-lg font-bold border-t border-l border-r border-gray-300">
+        Grammar (have/has got)
+      </button>
+      <button id="tab-build" class="bg-purple-100 text-purple-800 px-6 py-2 rounded-t-lg font-bold border">
+        Build the Sentence 🔨
+      </button>
+    </div>
+
+    <!-- Scores -->
+    <div class="bg-white/80 backdrop-blur-sm rounded-3xl p-4 md:p-6 mb-6 shadow-xl">
+      <div class="flex justify-around text-center">
+        <div>
+          <div id="score-x" class="text-2xl md:text-3xl font-bold text-blue-600">0</div>
+          <div class="text-xs md:text-sm text-gray-700 font-semibold">PLAYER X</div>
+        </div>
+        <div>
+          <div id="score-draws" class="text-2xl md:text-3xl font-bold text-gray-600">0</div>
+          <div class="text-xs md:text-sm text-gray-700 font-semibold">DRAWS</div>
+        </div>
+        <div>
+          <div id="score-o" class="text-2xl md:text-3xl font-bold text-red-600">0</div>
+          <div class="text-xs md:text-sm text-gray-700 font-semibold">PLAYER O</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Board -->
+    <div class="flex flex-col items-center">
+      <div id="turn-display" class="mb-4 text-xl md:text-2xl font-bold text-purple-800">
+        Current turn: <span id="current-player" class="text-blue-600">X</span>
+      </div>
+
+      <div class="bg-white/90 backdrop-blur-sm rounded-3xl p-4 md:p-8 shadow-2xl mb-6 relative w-full max-w-md">
+        <div id="board" class="grid grid-cols-3 gap-3 md:gap-4"></div>
+      </div>
+
+      <div id="status" class="text-2xl md:text-3xl font-bold text-purple-800 mb-4 min-h-8"></div>
+
+      <button id="reset-btn" class="bg-gradient-to-r from-orange-400 to-orange-500 hover:from-orange-500 hover:to-orange-600 text-white px-8 py-3 rounded-full font-bold text-lg shadow-xl transition-all transform hover:scale-105 flex items-center gap-3">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M21 12a9 9 0 1 1-9 9 9.75 9.75 0 0 1 6.74-2.74L21 16" />
+          <path d="M16 16h5v5" />
+        </svg>
+        Новая игра
+      </button>
+    </div>
+  </div>
+
+  <!-- Grammar Modal -->
+  <div id="modal-grammar" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+    <div class="bg-white rounded-2xl p-6 md:p-8 shadow-2xl max-w-md w-full mx-4">
+      <h3 class="text-xl md:text-2xl font-bold text-purple-800 mb-4 text-center">
+        Choose the correct form:
+      </h3>
+      <div id="question-text-grammar" class="text-lg md:text-xl text-gray-800 mb-6 text-center font-semibold"></div>
+
+      <div id="answer-buttons-grammar" class="space-y-3">
+        <button id="btn-have" class="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white py-4 rounded-xl font-bold text-lg transition-all transform hover:scale-105 shadow-lg">
+          have got
+        </button>
+        <button id="btn-has" class="w-full bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white py-4 rounded-xl font-bold text-lg transition-all transform hover:scale-105 shadow-lg">
+          has got
+        </button>
+      </div>
+
+      <div id="feedback-correct-grammar" class="hidden text-center text-3xl font-bold text-green-600 animate-bounce">
+        ✓ Correct!
+      </div>
+
+      <div id="feedback-wrong-grammar" class="hidden text-center">
+        <div class="text-3xl font-bold text-red-600 mb-2">✗ Wrong!</div>
+        <div id="correct-answer-text-grammar" class="text-lg text-gray-700"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Build Modal -->
+  <div id="modal-build" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+    <div class="bg-white rounded-2xl p-6 md:p-8 shadow-2xl max-w-md w-full mx-4">
+      <h3 class="text-xl md:text-2xl font-bold text-purple-800 mb-4 text-center">
+        Build the sentence:
+      </h3>
+
+      <!-- ❌ Подсказка "Anna / glue" УБРАНА -->
+      <!-- Остались только кнопки -->
+
+      <div id="word-buttons" class="flex flex-wrap justify-center gap-2 mb-6"></div>
+
+      <div id="sentence-output" class="min-h-12 bg-gray-100 rounded-lg p-3 mb-4 flex flex-wrap gap-1 items-center justify-center font-semibold text-lg">
+        <!-- собранное предложение -->
+      </div>
+
+      <button id="btn-check-sentence" class="w-full bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white py-4 rounded-xl font-bold text-lg transition-all transform hover:scale-105 shadow-lg">
+        Check ✅
+      </button>
+
+      <div id="feedback-correct-build" class="hidden text-center text-3xl font-bold text-green-600 mt-4 animate-bounce">
+        ✓ Correct!
+      </div>
+
+      <div id="feedback-wrong-build" class="hidden text-center mt-4">
+        <div class="text-3xl font-bold text-red-600 mb-2">✗ Try again!</div>
+        <div class="text-gray-700">The correct sentence is:</div>
+        <div id="correct-sentence-build" class="font-bold text-green-600 mt-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Конфетти канвас -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <script>
+    const schoolItems = [
+      "a pencil", "a pen", "a book", "a ruler", "a bag",
+      "an eraser", "a notebook", "a pencil case", "scissors", "glue",
+      "a calculator", "a sharpener", "paints", "crayons", "a dictionary"
+    ];
+
+    const people = [
+      "Tom", "Anna", "my brother", "my sister", "our teacher",
+      "the boy", "the girl", "your dad", "his cousin", "her uncle",
+      "this student", "that boy", "my best friend", "her classmate",
+      "we", "you", "they", "the students", "my classmates",
+      "Tom and Anna", "my parents", "the teachers", "my cousins", "all of us"
+    ];
+
+    // Состояние
+    let board = Array(9).fill(null);
+    let currentPlayer = 'X';
+    let gameActive = true;
+    let scores = { X: 0, O: 0, draws: 0 };
+    let availableItems = [];
+    let selectedCell = null;
+    let currentMode = 'grammar'; // 'grammar' или 'build'
+
+    // DOM
+    const boardEl = document.getElementById('board');
+    const turnEl = document.getElementById('current-player');
+    const statusEl = document.getElementById('status');
+    const scoreXEl = document.getElementById('score-x');
+    const scoreOEl = document.getElementById('score-o');
+    const scoreDrawsEl = document.getElementById('score-draws');
+    const resetBtn = document.getElementById('reset-btn');
+    
+    // Tabs
+    const tabGrammar = document.getElementById('tab-grammar');
+    const tabBuild = document.getElementById('tab-build');
+
+    // Grammar Modal
+    const modalGrammar = document.getElementById('modal-grammar');
+    const questionTextGrammar = document.getElementById('question-text-grammar');
+    const btnHave = document.getElementById('btn-have');
+    const btnHas = document.getElementById('btn-has');
+    const answerButtonsGrammar = document.getElementById('answer-buttons-grammar');
+    const feedbackCorrectGrammar = document.getElementById('feedback-correct-grammar');
+    const feedbackWrongGrammar = document.getElementById('feedback-wrong-grammar');
+    const correctAnswerTextGrammar = document.getElementById('correct-answer-text-grammar');
+
+    // Build Modal
+    const modalBuild = document.getElementById('modal-build');
+    const wordButtonsContainer = document.getElementById('word-buttons');
+    const sentenceOutput = document.getElementById('sentence-output');
+    const btnCheckSentence = document.getElementById('btn-check-sentence');
+    const feedbackCorrectBuild = document.getElementById('feedback-correct-build');
+    const feedbackWrongBuild = document.getElementById('feedback-wrong-build');
+    const correctSentenceBuild = document.getElementById('correct-sentence-build');
+
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // Утилиты
+    const shuffleArray = (arr) => {
+      const shuffled = [...arr];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    };
+
+    const getCorrectVerb = (subject) => {
+      const s = subject.toLowerCase();
+      if (s === 'we' || s === 'you' || s === 'they' || 
+          s.includes('and') || s.includes('students') || s.includes('classmates') ||
+          s.includes('parents') || s.includes('teachers') || s.includes('cousins') ||
+          s === 'all of us') {
+        return 'have got';
+      }
+      return 'has got';
+    };
+
+    const checkWinner = (boardState) => {
+      const combos = [
+        [0,1,2], [3,4,5], [6,7,8],
+        [0,3,6], [1,4,7], [2,5,8],
+        [0,4,8], [2,4,6]
+      ];
+      for (let combo of combos) {
+        const [a, b, c] = combo;
+        if (
+          boardState[a] &&
+          boardState[a] === boardState[b] &&
+          boardState[a] === boardState[c]
+        ) {
+          return boardState[a];
+        }
+      }
+      return boardState.includes(null) ? null : 'draw';
+    };
+
+    // Конфетти
+    class ConfettiPiece {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = -20;
+        this.size = Math.random() * 10 + 5;
+        this.speed = Math.random() * 3 + 2;
+        this.angle = Math.random() * Math.PI * 2;
+        this.rotation = Math.random() * 10;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.2;
+        this.color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+      }
+      update() {
+        this.y += this.speed;
+        this.x += Math.sin(this.angle) * 0.5;
+        this.angle += 0.05;
+        this.rotation += this.rotationSpeed;
+      }
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        ctx.fillStyle = this.color;
+        ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size);
+        ctx.restore();
+      }
+    }
+
+    let confettiPieces = [];
+    let confettiActive = false;
+
+    const startConfetti = () => {
+      confettiPieces = [];
+      for (let i = 0; i < 150; i++) {
+        confettiPieces.push(new ConfettiPiece());
+      }
+      confettiActive = true;
+      requestAnimationFrame(animateConfetti);
+    };
+
+    const animateConfetti = () => {
+      if (!confettiActive) return;
+      
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      confettiPieces = confettiPieces.filter(p => p.y < canvas.height + 50);
+      
+      confettiPieces.forEach(p => {
+        p.update();
+        p.draw();
+      });
+      
+      if (confettiPieces.length > 0) {
+        requestAnimationFrame(animateConfetti);
+      } else {
+        confettiActive = false;
+      }
+    };
+
+    // Рендер
+    const renderBoard = () => {
+      boardEl.innerHTML = '';
+      board.forEach((cell, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `w-20 h-20 md:w-28 md:h-28 rounded-2xl font-bold transition-all shadow-lg relative cell
+          ${!cell ? 'bg-gradient-to-br from-teal-100 to-cyan-100 hover:from-teal-200 hover:to-cyan-200' : 'bg-teal-50'}
+          ${!gameActive || cell ? 'cursor-not-allowed opacity-100' : 'cursor-pointer'}
+        `;
+        btn.disabled = !gameActive || !!cell;
+        if (selectedCell === idx) btn.classList.add('selected');
+
+        if (cell) {
+          const span = document.createElement('span');
+          span.textContent = cell;
+          span.className = `text-5xl md:text-7xl font-black absolute inset-0 flex items-center justify-center 
+            ${cell === 'X' ? 'text-blue-600' : 'text-red-600'}`;
+          btn.appendChild(span);
+        }
+
+        btn.onclick = () => handleCellClick(idx);
+        boardEl.appendChild(btn);
+      });
+    };
+
+    const renderScores = () => {
+      scoreXEl.textContent = scores.X;
+      scoreOEl.textContent = scores.O;
+      scoreDrawsEl.textContent = scores.draws;
+    };
+
+    const renderStatus = () => {
+      const winner = checkWinner(board);
+      statusEl.textContent = '';
+      statusEl.className = "text-2xl md:text-3xl font-bold text-purple-800 mb-4 min-h-8";
+      if (!gameActive) {
+        const msg = winner === 'draw' 
+          ? "It's a draw! 🤝" 
+          : `Player ${winner} wins! 🎉`;
+        statusEl.textContent = msg;
+        statusEl.classList.add('animate-bounce');
+      }
+    };
+
+    const renderTurn = () => {
+      turnEl.textContent = currentPlayer;
+      turnEl.className = currentPlayer === 'X' ? 'text-blue-600' : 'text-red-600';
+    };
+
+    // Переключение вкладок
+    const setMode = (mode) => {
+      currentMode = mode;
+      tabGrammar.className = mode === 'grammar' 
+        ? "bg-white text-purple-700 px-6 py-2 rounded-t-lg font-bold border-t border-l border-r border-gray-300" 
+        : "bg-purple-100 text-purple-800 px-6 py-2 rounded-t-lg font-bold border";
+      tabBuild.className = mode === 'build' 
+        ? "bg-white text-purple-700 px-6 py-2 rounded-t-lg font-bold border-t border-l border-r border-gray-300" 
+        : "bg-purple-100 text-purple-800 px-6 py-2 rounded-t-lg font-bold border";
+    };
+
+    // Grammar
+    const showGrammarModal = () => {
+      modalGrammar.classList.remove('hidden');
+      answerButtonsGrammar.classList.remove('hidden');
+      feedbackCorrectGrammar.classList.add('hidden');
+      feedbackWrongGrammar.classList.add('hidden');
+      
+      const subject = people[Math.floor(Math.random() * people.length)];
+      const item = availableItems[Math.floor(Math.random() * availableItems.length)];
+      const correct = getCorrectVerb(subject);
+      
+      currentQuestion = { subject, item, correct };
+      questionTextGrammar.textContent = `${subject} _______ ${item}`;
+    };
+
+    const handleGrammarAnswer = (userAnswer) => {
+      if (!currentQuestion) return;
+      const isCorrect = userAnswer === currentQuestion.correct;
+      answerButtonsGrammar.classList.add('hidden');
+
+      if (isCorrect) {
+        feedbackCorrectGrammar.classList.remove('hidden');
+        setTimeout(() => {
+          board[selectedCell] = currentPlayer;
+          renderBoard();
+          
+          const result = checkWinner(board);
+          if (result) {
+            gameActive = false;
+            if (result === 'draw') scores.draws++;
+            else scores[result]++;
+            renderScores();
+            renderStatus();
+          } else {
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            renderTurn();
+          }
+
+          startConfetti();
+          closeModalGrammar();
+        }, 1000);
+      } else {
+        feedbackWrongGrammar.classList.remove('hidden');
+        correctAnswerTextGrammar.innerHTML = 
+          `${currentQuestion.subject} <span class="font-bold text-green-600">${currentQuestion.correct}</span> ${currentQuestion.item}`;
+        setTimeout(closeModalGrammar, 2000);
+      }
+    };
+
+    const closeModalGrammar = () => {
+      modalGrammar.classList.add('hidden');
+      selectedCell = null;
+      currentQuestion = null;
+    };
+
+    // Build — без подсказки сверху, но с кнопками и `have`
+    let sentenceParts = [];
+    let currentBuildQuestion = null;
+
+    const showBuildModal = () => {
+      modalBuild.classList.remove('hidden');
+      feedbackCorrectBuild.classList.add('hidden');
+      feedbackWrongBuild.classList.add('hidden');
+      sentenceOutput.innerHTML = '';
+      sentenceParts = [];
+
+      const subject = people[Math.floor(Math.random() * people.length)];
+      const item = availableItems[Math.floor(Math.random() * availableItems.length)];
+      const correctVerb = getCorrectVerb(subject);
+      
+      currentBuildQuestion = { subject, item, correctVerb };
+
+      // Генерация частей: добавляем и `have`, и `has` — пусть выбирают!
+      const parts = [subject, 'has', 'got', item, 'have']; // ← `have` добавлено!
+      const shuffledParts = shuffleArray([...parts]);
+
+      // Очистка старых кнопок
+      wordButtonsContainer.innerHTML = '';
+
+      // Создание кнопок
+      shuffledParts.forEach(part => {
+        const btn = document.createElement('button');
+        btn.className = "bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-medium transition";
+        btn.textContent = part;
+        btn.onclick = () => addToSentence(part, btn);
+        wordButtonsContainer.appendChild(btn);
+      });
+    };
+
+    const addToSentence = (part, btn) => {
+      sentenceParts.push(part);
+      btn.disabled = true;
+      btn.style.opacity = '0.5';
+      
+      sentenceOutput.innerHTML = sentenceParts.map(p => 
+        `<span class="bg-white px-2 py-1 rounded">${p}</span>`
+      ).join(' ');
+    };
+
+    const clearSentence = () => {
+      sentenceParts = [];
+      sentenceOutput.innerHTML = '';
+      const partBtns = modalBuild.querySelectorAll('.bg-gray-200');
+      partBtns.forEach(btn => {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+      });
+    };
+
+    const handleBuildCheck = () => {
+      const userSentence = sentenceParts.join(' ').trim();
+      const correctSentence = `${currentBuildQuestion.subject} ${currentBuildQuestion.correctVerb} ${currentBuildQuestion.item}`;
+
+      if (userSentence.toLowerCase() === correctSentence.toLowerCase()) {
+        feedbackCorrectBuild.classList.remove('hidden');
+        feedbackWrongBuild.classList.add('hidden');
+        setTimeout(() => {
+          board[selectedCell] = currentPlayer;
+          renderBoard();
+          
+          const result = checkWinner(board);
+          if (result) {
+            gameActive = false;
+            if (result === 'draw') scores.draws++;
+            else scores[result]++;
+            renderScores();
+            renderStatus();
+          } else {
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            renderTurn();
+          }
+
+          startConfetti();
+          closeModalBuild();
+        }, 1000);
+      } else {
+        feedbackWrongBuild.classList.remove('hidden');
+        feedbackCorrectBuild.classList.add('hidden');
+        correctSentenceBuild.textContent = correctSentence + '.';
+        setTimeout(() => {
+          clearSentence();
+          feedbackWrongBuild.classList.add('hidden');
+        }, 2500);
+      }
+    };
+
+    const closeModalBuild = () => {
+      modalBuild.classList.add('hidden');
+      selectedCell = null;
+      currentBuildQuestion = null;
+      clearSentence();
+    };
+
+    const handleCellClick = (index) => {
+      if (!gameActive || board[index]) return;
+      selectedCell = index;
+      if (currentMode === 'grammar') {
+        showGrammarModal();
+      } else {
+        showBuildModal();
+      }
+    };
+
+    const resetGame = () => {
+      board = Array(9).fill(null);
+      currentPlayer = 'X';
+      gameActive = true;
+      selectedCell = null;
+      currentQuestion = null;
+      currentBuildQuestion = null;
+      availableItems = shuffleArray(schoolItems);
+      renderBoard();
+      renderTurn();
+      renderStatus();
+    };
+
+    // Events
+    tabGrammar.onclick = () => setMode('grammar');
+    tabBuild.onclick = () => setMode('build');
+
+    btnHave.onclick = () => handleGrammarAnswer('have got');
+    btnHas.onclick = () => handleGrammarAnswer('has got');
+    btnCheckSentence.onclick = handleBuildCheck;
+
+    resetBtn.onclick = resetGame;
+
+    modalGrammar.onclick = (e) => {
+      if (e.target === modalGrammar) closeModalGrammar();
+    };
+    modalBuild.onclick = (e) => {
+      if (e.target === modalBuild) closeModalBuild();
+    };
+
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+
+    // Init
+    setMode('grammar');
+    availableItems = shuffleArray(schoolItems);
+    renderBoard();
+    renderScores();
+    renderTurn();
+    renderStatus();
+  </script>
+</body>
+</html>
