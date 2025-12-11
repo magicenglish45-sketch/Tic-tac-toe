@@ -248,7 +248,16 @@
       }
       return boardState.includes(null) ? null : 'draw';
     };
-
+// Отправка результата в родительское окно
+const notifyParentWindow = (success) => {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({
+      type: 'gameCompleted',
+      gameType: 'board',
+      success: success
+    }, '*');
+  }
+};
     // Конфетти
     class ConfettiPiece {
       constructor() {
@@ -401,6 +410,7 @@
             else scores[result]++;
             renderScores();
             renderStatus();
+            notifyParentWindow(true);
           } else {
             currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
             renderTurn();
@@ -495,6 +505,7 @@
             else scores[result]++;
             renderScores();
             renderStatus();
+            notifyParentWindow(true);
           } else {
             currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
             renderTurn();
